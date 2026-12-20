@@ -33,7 +33,7 @@ Each step writes its outputs to `results/` and skips work that is already done, 
 code("""
 import os, subprocess
 WORK = '/kaggle/working' if os.path.exists('/kaggle/working') else '/content'
-REPO_URL = 'https://github.com/<YOUR-GITHUB-USER>/scsuff-explanation-judge'   # <-- set this
+REPO_URL = 'https://github.com/yaeldorin-glitch/scsuff-explanation-judge'
 os.chdir(WORK)
 if not os.path.exists('scsuff-explanation-judge'):
     subprocess.run(['git', 'clone', REPO_URL], check=True)

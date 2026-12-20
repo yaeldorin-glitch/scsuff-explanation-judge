@@ -137,7 +137,7 @@ python scripts/analyze_likelihood.py --run data/run01_qwen3-0.6b_imdb_n100 \
     --labels annotations/run01_reference_labels_claude.csv --out results/run01_likelihood
 ```
 
-**GPU (Kaggle, free 2×T4):** open `notebooks/kaggle_scsuff_judge.ipynb`, set `REPO_URL`, turn on
+**GPU (Kaggle, free 2×T4):** open `notebooks/kaggle_scsuff_judge.ipynb` in Kaggle (File -> Import Notebook -> GitHub), turn on
 GPU T4 x2 and Internet, and run top to bottom. Steps A to C take about 3 hours with the Qwen3-8B judge.
 
 **Your own labels:** fill in the `label` column (SAME / DIFFERENT) in `annotations/run01_sheet.csv`. It is

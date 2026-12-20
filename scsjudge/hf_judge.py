@@ -19,7 +19,10 @@ from .judge_prompts import JudgePrompt
 
 
 class HFJudge:
-    def __init__(self, model_name: str, dtype: Optional[str] = None, max_new_tokens: int = 256):
+    def __init__(self, model_name: str, dtype: Optional[str] = None, max_new_tokens: int = 256,
+                 quant: Optional[str] = None):
+        """quant='4bit' loads the model in NF4 with bitsandbytes (needs CUDA), so a 14B/32B judge
+        fits on 2x T4."""
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -32,8 +35,15 @@ class HFJudge:
         self.tok.padding_side = "left"
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
+        kw = {}
+        if quant == "4bit":
+            from transformers import BitsAndBytesConfig
+            kw["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=getattr(torch, dtype))
+        elif quant:
+            raise ValueError(f"unknown quant {quant!r}")
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_name, dtype=getattr(torch, dtype), device_map="auto" if cuda else None)
+            model_name, dtype=getattr(torch, dtype), device_map="auto" if cuda else None, **kw)
         self.model.eval()
         self.device = next(self.model.parameters()).device
         self.max_new_tokens = max_new_tokens
@@ -68,6 +78,24 @@ class HFJudge:
             for row in gen[:, enc.input_ids.shape[1]:]:
                 outs.append(self.tok.decode(row, skip_special_tokens=True))
         return outs
+
+    def generate_chat(self, user_messages: List[str], batch_size: int = 8, max_new_tokens: int = 640,
+                      system: str = "You are a careful writing assistant.") -> List[str]:
+        """Free generation from plain user messages (used to write hard stress items)."""
+        kw = {"enable_thinking": False} if self.is_qwen else {}
+        chats = [self.tok.apply_chat_template([{"role": "system", "content": system},
+                                               {"role": "user", "content": m}],
+                                              tokenize=False, add_generation_prompt=True, **kw)
+                 for m in user_messages]
+        old, self.max_new_tokens = self.max_new_tokens, max_new_tokens
+        try:
+            outs = []
+            for i in range(0, len(chats), batch_size):
+                outs += self.generate(chats[i:i + batch_size], batch_size)
+                print(f"  generating {min(i + batch_size, len(chats))}/{len(chats)}", flush=True)
+            return outs
+        finally:
+            self.max_new_tokens = old
 
     def label_probs(self, texts: List[str], labels: Sequence[str], batch_size: int = 8) -> np.ndarray:
         """p(label_0) after each text, renormalised over the two labels' first tokens."""

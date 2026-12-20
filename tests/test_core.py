@@ -79,7 +79,7 @@ def test_stress_items(run):
     items = build_stress_items(run, n_per_kind=5)
     kinds = {i["kind"] for i in items}
     assert kinds == {"identity", "shuffled", "conclusion_flip", "other_review_same_answer",
-                     "other_review_other_answer"}
+                     "other_review_other_answer", "point_transplant"}
     assert all(i["a"] == i["b"] for i in items if i["kind"] == "identity")
 
 
@@ -88,6 +88,36 @@ def test_input_stress_items(run):
     items = build_input_stress_items(run, n_per_kind=5)
     assert {i["kind"] for i in items} == {"own_review", "other_review_same_answer", "other_review_other_answer"}
     assert all(not i["alt_input"].startswith("Passage:") and "\nQuestion:" not in i["alt_input"] for i in items)
+
+
+def test_point_transplant_items(run):
+    from scsjudge.stress import build_stress_items, jaccard
+    items = [i for i in build_stress_items(run, n_per_kind=10) if i["kind"] == "point_transplant"]
+    assert len(items) == 10
+    for i in items:
+        assert i["a"] != i["b"] and jaccard(i["a"], i["b"]) > 0.2  # shares most text, not the key point
+
+
+def test_generated_items_filtering(run):
+    from scsjudge.stress import build_generated_stress_items
+
+    def echo(msgs):  # returns the source verbatim: not a paraphrase, must be dropped
+        return [m.split('"""')[-2] for m in msgs]
+
+    items, stats = build_generated_stress_items(run, echo, input_based=False, n_per_kind=5)
+    assert items == [] and stats["paraphrase"]["kept"] == 0
+
+    def shuffle_words(msgs):  # reworded enough? fake: reverse word order of the masked source + new words
+        out = []
+        for m in msgs:
+            src = m.split('"""')[-2]
+            out.append(" ".join(f"{w}x" if len(w) >= 4 and "MASK" not in w else w for w in src.split()))
+        return out
+
+    items, stats = build_generated_stress_items(run, shuffle_words, input_based=False, n_per_kind=5)
+    assert stats["paraphrase"]["kept"] == 5 and all(i["expected"] == "SAME" for i in items)
+    items, stats = build_generated_stress_items(run, echo, input_based=True, n_per_kind=5)
+    assert stats["key_point_removed"]["kept"] == 0  # unchanged review is not a removal
 
 
 def test_prompts_format():

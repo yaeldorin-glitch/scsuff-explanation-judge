@@ -24,7 +24,8 @@ from scsjudge.data import load_run  # noqa: E402
 from scsjudge.hf_judge import HFJudge  # noqa: E402
 from scsjudge.judge_prompts import PROMPTS  # noqa: E402
 from scsjudge.masking import evidence_only, mask_conclusion  # noqa: E402
-from scsjudge.stress import build_input_stress_items, build_stress_items  # noqa: E402
+from scsjudge.stress import (HARD_KINDS, build_generated_stress_items,  # noqa: E402
+                             build_input_stress_items, build_stress_items)
 
 VIEWS = {"raw": lambda t: t, "masked": mask_conclusion, "evidence": evidence_only}
 
@@ -74,16 +75,26 @@ def main():
     p.add_argument("--limit", type=int, default=None, help="first N pairs only (smoke test)")
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--max-new-tokens", type=int, default=256)
+    p.add_argument("--quant", choices=["4bit"], default=None, help="load the judge in 4-bit (bitsandbytes)")
+    p.add_argument("--no-generated", action="store_true",
+                   help="stress: skip the LLM-generated hard items (paraphrases, key-point removal)")
     p.add_argument("--out", required=True)
     a = p.parse_args()
 
     run = load_run(a.run)
     prompt = PROMPTS[a.prompt]
+    judge = HFJudge(a.judge_model, max_new_tokens=a.max_new_tokens, quant=a.quant)
+    print(f"judge {a.judge_model} on {judge.device}", flush=True)
+    sentiment = set(run.options) == {"NEGATIVE", "POSITIVE"}
+    gen_stats = None
     if a.stress:
-        if "{alt_input}" in prompt.template:
-            items = build_input_stress_items(run, a.n_per_kind)
-        else:
-            items = build_stress_items(run, a.n_per_kind)
+        input_based = "{alt_input}" in prompt.template
+        items = build_input_stress_items(run, a.n_per_kind) if input_based else build_stress_items(run, a.n_per_kind)
+        if not a.no_generated and sentiment:
+            gen, gen_stats = build_generated_stress_items(
+                run, lambda msgs: judge.generate_chat(msgs, a.batch_size), input_based, a.n_per_kind)
+            items += gen
+            print("generated hard items:", gen_stats, flush=True)
     else:
         items = []
         for s, alt in run.pairs(valid_only=True):
@@ -96,10 +107,6 @@ def main():
     if a.limit:
         items = items[: a.limit]
     print(f"{len(items)} items, prompt={a.prompt}, view={a.view}, swap={a.swap}", flush=True)
-
-    judge = HFJudge(a.judge_model, max_new_tokens=a.max_new_tokens)
-    print(f"judge {a.judge_model} on {judge.device}", flush=True)
-    sentiment = set(run.options) == {"NEGATIVE", "POSITIVE"}
     rows = run_items(judge, prompt, items, a.view, a.swap, a.batch_size,
                      options=None if sentiment else run.options)
 
@@ -109,7 +116,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
-    meta = {"judge_model": a.judge_model, "prompt": a.prompt, "view": a.view, "swap": a.swap,
+    meta = {"judge_model": a.judge_model, "quant": a.quant, "prompt": a.prompt, "view": a.view, "swap": a.swap,
             "stress": a.stress, "n_items": len(rows)}
     if a.stress:
         by = {}
@@ -124,6 +131,9 @@ def main():
         # a judge is usable only if it passes every kind; conclusion_flip is trivial under masking
         meta["min_pass_rate"] = min(s["pass_rate"] for k, s in meta["stress_summary"].items()
                                     if not (k == "conclusion_flip" and a.view != "raw"))
+        hard = [s["pass_rate"] for k, s in meta["stress_summary"].items() if k in HARD_KINDS]
+        meta["hard_min_pass_rate"] = min(hard) if hard else None
+        meta["generation"] = gen_stats
     else:
         meta["fraction_SAME"] = float(np.mean([r["verdict"] == prompt.labels[0] for r in rows]))
     if a.swap and prompt.symmetric:

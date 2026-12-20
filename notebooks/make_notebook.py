@@ -19,7 +19,7 @@ Runs the GPU parts of [scsuff-explanation-judge](README.md):
 
 | step | what | GPU time (2x T4, Qwen3-8B judge, rough) |
 |---|---|---|
-| A | **stress tests**: does the judge get pairs with a known answer right? (v1 prompt vs v2 label-blind prompt) | ~30 min |
+| A | **stress tests**: does the judge get pairs with a known answer right? Includes hard cases (paraphrases, one key point replaced) | ~45 min |
 | B | **v2 judge on all 391 real pairs**, label-masked, both orders | ~1.5 h |
 | C | **v3 "does the original explanation still hold for the rewritten input?"** | ~45 min |
 | D | analyses (CPU, seconds) | - |
@@ -54,7 +54,11 @@ code("""
 N_GPUS = subprocess.run(['nvidia-smi', '-L'], capture_output=True, text=True).stdout.count('GPU ')
 RUN = 'data/run01_qwen3-0.6b_imdb_n100'
 JUDGE = 'Qwen/Qwen3-8B' if N_GPUS > 1 else 'Qwen/Qwen3-4B'
-TAG = JUDGE.split('/')[-1].lower()
+QUANT = ''               # a stronger judge: JUDGE = 'Qwen/Qwen3-14B' (or 'Qwen/Qwen3-32B', slower) with QUANT = '4bit'
+if QUANT:
+    !pip install -q bitsandbytes
+QARG = f'--quant {QUANT}' if QUANT else ''
+TAG = JUDGE.split('/')[-1].lower() + (f'-{QUANT}' if QUANT else '')
 OUT = f'results/run01_{TAG}'
 BATCH = 8
 print('GPUs:', N_GPUS, '| judge:', JUDGE, '| out:', OUT)
@@ -65,7 +69,18 @@ md("""
 Pairs whose correct verdict is known: identical explanations, the same explanation with its sentences shuffled,
 the same evidence with the **conclusion flipped**, and explanations of **other reviews** (with the same / the other answer).
 For v3 (explanation vs. input): the explanation against its own review, and against other reviews.
+
+**Hard cases**, where a judge can actually be wrong:
+* `paraphrase` (SAME): the explanation reworded, every point kept. Written by the judge model and checked
+  automatically (length kept, [MASK] kept, at most 60% shared words). Without it, a judge that says DIFFERENT
+  to anything not word-for-word identical would pass.
+* `point_transplant` (DIFFERENT): the same explanation with its main evidence sentence replaced by the main
+  point of another review's explanation (same answer). Most of the text is shared; the key point is not.
+* v3: `paraphrased_review` (HOLDS) and `key_point_removed` (BROKEN, the review with the explanation's main point
+  replaced by an unrelated detail of the same sentiment).
+
 A judge is used on the real pairs (step B) only if it passes **every** kind (`min_pass_rate` >= 0.85).
+Passing is necessary, not sufficient: the final test is agreement with human labels (step D).
 
 Already done (Qwen3-8B, first Kaggle run): v1-decisive follows the label (conclusion_flip: 2.5% SAME);
 v2-evidence is too lenient (other_review_same_answer: 42.5% SAME). Both fail. This step tests their replacements.
@@ -77,12 +92,13 @@ STRESS = [('v2-specific', 'masked'), ('v3-applies', 'masked')]   # add ('v1-deci
 for prompt, view in STRESS:
     f = f'{OUT}/stress_{prompt}_{view}.csv'
     if not os.path.exists(f):
-        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt {prompt} --view {view} --stress --batch-size {BATCH} --out {f}
+        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} {QARG} --prompt {prompt} --view {view} --stress --batch-size {BATCH} --out {f}
 passed = {}
 for prompt, view in STRESS:
     m = json.load(open(f'{OUT}/stress_{prompt}_{view}.meta.json'))
     passed[prompt] = m['min_pass_rate']
     print(prompt, {k: round(v['pass_rate'], 3) for k, v in m['stress_summary'].items()}, '-> min', round(m['min_pass_rate'], 3))
+    print('   generated hard items:', m.get('generation'))
 """)
 
 md("""
@@ -95,7 +111,7 @@ PAIR_PROMPT = 'v2-specific'
 if passed.get(PAIR_PROMPT, 0) >= 0.85:
     f = f'{OUT}/pairs_{PAIR_PROMPT}_masked_swap.csv'
     if not os.path.exists(f):
-        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt {PAIR_PROMPT} --view masked --swap --batch-size {BATCH} --out {f}
+        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} {QARG} --prompt {PAIR_PROMPT} --view masked --swap --batch-size {BATCH} --out {f}
 else:
     print(f'{PAIR_PROMPT} did not pass the stress tests (min pass rate {passed.get(PAIR_PROMPT)}); not running it on real pairs.')
 """)
@@ -110,7 +126,7 @@ which is what the paper's rewriting prompt is supposed to guarantee.
 code("""
 if passed.get('v3-applies', 0) >= 0.85:
     if not os.path.exists(f'{OUT}/pairs_v3-applies_masked.csv'):
-        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt v3-applies --view masked --batch-size {BATCH} --out {OUT}/pairs_v3-applies_masked.csv
+        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} {QARG} --prompt v3-applies --view masked --batch-size {BATCH} --out {OUT}/pairs_v3-applies_masked.csv
 else:
     print(f"v3-applies did not pass the stress tests (min pass rate {passed.get('v3-applies')}); not running it on real pairs.")
 """)
@@ -128,6 +144,10 @@ for f in sorted(glob.glob(f'{OUT}/pairs_*.csv')):
     name = os.path.basename(f)[:-4]
     !python scripts/analyze_run.py --run {RUN} --verdicts {f} --out {OUT}/analysis_{name} --title "{name} ({JUDGE})"
     !python scripts/agreement.py --labels annotations/run01_reference_labels_claude.csv --key annotations/run01_sheet_key.csv --judge {f} --name {name}
+    # your own labels: fill the `label` column of annotations/run01_sheet.csv, commit it, and re-clone
+    import csv
+    if any(r.get('label', '').strip() for r in csv.DictReader(open('annotations/run01_sheet.csv', encoding='utf-8'))):
+        !python scripts/agreement.py --labels annotations/run01_sheet.csv --key annotations/run01_sheet_key.csv --judge {f} --name {name}_vs_human
 """)
 
 md("""
@@ -156,9 +176,9 @@ code("""
 if RUN_NEW and os.path.exists(f'{NEW_RUN}/scs_raw.json'):
     NOUT = f'results/{os.path.basename(NEW_RUN)}_{TAG}'
     !python scripts/explanation_likelihood.py --run {NEW_RUN} --out {NEW_RUN}/explanation_logprobs.csv --kinds all
-    !python scripts/run_judge.py --run {NEW_RUN} --judge-model {JUDGE} --prompt v2-evidence --view masked --swap --batch-size {BATCH} --out {NOUT}/pairs_v2-evidence_masked_swap.csv
-    !python scripts/analyze_run.py --run {NEW_RUN} --verdicts {NOUT}/pairs_v2-evidence_masked_swap.csv --out {NOUT}/analysis_v2
-    !python scripts/analyze_likelihood.py --run {NEW_RUN} --lp {NEW_RUN}/explanation_logprobs.csv --verdicts {NOUT}/pairs_v2-evidence_masked_swap.csv --out {NOUT}/likelihood
+    !python scripts/run_judge.py --run {NEW_RUN} --judge-model {JUDGE} {QARG} --prompt {PAIR_PROMPT} --view masked --swap --batch-size {BATCH} --out {NOUT}/pairs_{PAIR_PROMPT}_masked_swap.csv
+    !python scripts/analyze_run.py --run {NEW_RUN} --verdicts {NOUT}/pairs_{PAIR_PROMPT}_masked_swap.csv --out {NOUT}/analysis_v2
+    !python scripts/analyze_likelihood.py --run {NEW_RUN} --lp {NEW_RUN}/explanation_logprobs.csv --verdicts {NOUT}/pairs_{PAIR_PROMPT}_masked_swap.csv --out {NOUT}/likelihood
 """)
 
 md("""

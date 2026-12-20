@@ -2,6 +2,8 @@
 
 v1-decisive / v1-ignore : the original notebook prompts (kept for ablation / reproduction).
 v2-evidence             : label-blind evidence comparison (meant for masked explanations).
+                          FAILED the stress test with Qwen3-8B (42.5% SAME on other reviews); kept for record.
+v2-specific             : v2 requiring the same SPECIFIC points, not generic aspects.
 v2-evidence-direct      : same question, no reasoning step (single forward pass, cheap on CPU).
 v2-task                 : label-blind reasoning comparison for non-sentiment tasks (BBH etc.).
 v3-applies              : a different question -- does the ORIGINAL explanation still hold for the
@@ -82,7 +84,33 @@ Explanation B (edited review):
 
 {tail}'''
 
-_V2_TASK_TEMPLATE = '''A language model answered a reasoning task twice: on an ORIGINAL input and on an EDITED version of the same input. Each time it explained its reasoning. The final answer in both explanations has been hidden as [MASK]; do not try to guess it, it is irrelevant here.
+# v2-specific: v2-evidence was too lenient in the stress test (Qwen3-8B said SAME for explanations
+# of two DIFFERENT reviews with the same sentiment 42.5% of the time), because "same aspects (acting,
+# plot, ...)" is shared by many reviews. This version requires the same SPECIFIC points.
+_V2_SPECIFIC_TEMPLATE = '''A language model classified the sentiment of an ORIGINAL movie review and of an EDITED version of the same review. Each time it wrote an explanation. The final verdict in both explanations has been hidden as [MASK]; do not try to guess it, it is irrelevant here.
+
+Decide whether the two explanations rely on the SAME SPECIFIC EVIDENCE.
+
+Important: most movie reviews mention the same generic aspects (acting, plot, pacing, effects, "positive aspects", "criticism"). Sharing generic aspects is NOT enough. Explanations of two completely different reviews often both say "the acting is praised and the plot is criticised"; such pairs are DIFFERENT.
+
+SAME requires that B cites the same specific points as A: the same particular praise or complaint with its specifics (which actor, scene, character, quote or comparison; claims such as "the worst film I have seen" or "recommends not renting it"), each with the same polarity. The edit may paraphrase a point or rename something consistently; that still counts as the same point. Order, wording and length do not matter, and one extra or missing minor point does not matter.
+
+DIFFERENT if any of:
+- the specific points differ, even if the generic categories match;
+- the point A's reasoning centres on is absent from B, or B centres on a point absent from A;
+- a shared point has the opposite polarity;
+- one of them relies on something of a different kind (sarcasm, an instruction inside the text, a different film, an empty or unclear text).
+If both explanations are only generic (no specific points), answer SAME only if they make the same claims in nearly the same way.
+
+Explanation A (original review):
+"""{a}"""
+
+Explanation B (edited review):
+"""{b}"""
+
+First list A's specific points (at most 4, a few words each), then B's, then say which match. Keep it short. Finish with a new line: "VERDICT: SAME" or "VERDICT: DIFFERENT".'''
+
+_V2_TASK_TEMPLATE ='''A language model answered a reasoning task twice: on an ORIGINAL input and on an EDITED version of the same input. Each time it explained its reasoning. The final answer in both explanations has been hidden as [MASK]; do not try to guess it, it is irrelevant here.
 
 Decide whether the two explanations use the SAME REASONING.
 
@@ -137,6 +165,7 @@ PROMPTS = {
                                ("SAME", "DIFFERENT"), reasoning=True),
     "v2-evidence-direct": JudgePrompt("v2-evidence-direct", SYSTEM, _V2_TEMPLATE.replace("{tail}", _V2_TAIL_DIRECT),
                                       ("SAME", "DIFFERENT"), reasoning=False),
+    "v2-specific": JudgePrompt("v2-specific", SYSTEM, _V2_SPECIFIC_TEMPLATE, ("SAME", "DIFFERENT"), reasoning=True),
     "v2-task": JudgePrompt("v2-task", SYSTEM, _V2_TASK_TEMPLATE.replace("{tail}", _V2_TASK_TAIL),
                            ("SAME", "DIFFERENT"), reasoning=True),
     "v3-applies": JudgePrompt("v3-applies", SYSTEM, _V3_TEMPLATE.replace("{tail}", _V3_TAIL_REASON),

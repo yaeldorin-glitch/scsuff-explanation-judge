@@ -24,7 +24,7 @@ from scsjudge.data import load_run  # noqa: E402
 from scsjudge.hf_judge import HFJudge  # noqa: E402
 from scsjudge.judge_prompts import PROMPTS  # noqa: E402
 from scsjudge.masking import evidence_only, mask_conclusion  # noqa: E402
-from scsjudge.stress import build_stress_items  # noqa: E402
+from scsjudge.stress import build_input_stress_items, build_stress_items  # noqa: E402
 
 VIEWS = {"raw": lambda t: t, "masked": mask_conclusion, "evidence": evidence_only}
 
@@ -80,7 +80,10 @@ def main():
     run = load_run(a.run)
     prompt = PROMPTS[a.prompt]
     if a.stress:
-        items = build_stress_items(run, a.n_per_kind)
+        if "{alt_input}" in prompt.template:
+            items = build_input_stress_items(run, a.n_per_kind)
+        else:
+            items = build_stress_items(run, a.n_per_kind)
     else:
         items = []
         for s, alt in run.pairs(valid_only=True):
@@ -115,8 +118,12 @@ def main():
         meta["stress_summary"] = {
             k: {"n": len(v), "p_same_mean": float(np.mean([r["p_same"] for r in v])),
                 "fraction_SAME": float(np.mean([r["verdict"] == prompt.labels[0] for r in v])),
-                "expected": v[0]["expected"]}
+                "expected": v[0]["expected"],
+                "pass_rate": float(np.mean([r["verdict"] == r["expected"] for r in v]))}
             for k, v in by.items()}
+        # a judge is usable only if it passes every kind; conclusion_flip is trivial under masking
+        meta["min_pass_rate"] = min(s["pass_rate"] for k, s in meta["stress_summary"].items()
+                                    if not (k == "conclusion_flip" and a.view != "raw"))
     else:
         meta["fraction_SAME"] = float(np.mean([r["verdict"] == prompt.labels[0] for r in rows]))
     if a.swap and prompt.symmetric:

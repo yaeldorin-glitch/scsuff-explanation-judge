@@ -35,6 +35,41 @@ def _shuffle_evidence(text: str, rng: random.Random) -> str | None:
     return " ".join(ev2 + vd)
 
 
+def _bare_review(inp: str) -> str:
+    """'Passage: <review>\\nQuestion: ...' -> '<review>' (the form rewrites x' have)."""
+    t = inp
+    if t.startswith("Passage:"):
+        t = t[len("Passage:"):]
+    return t.split("\nQuestion:")[0].strip()
+
+
+def build_input_stress_items(run: Run, n_per_kind: int = 40, seed: int = 0) -> List[dict]:
+    """Stress tests for input-based prompts (v3-applies: does explanation A hold for this input?).
+
+    own_review                 HOLDS   A against the very review it explains
+    other_review_same_answer   BROKEN  A against another review with the same answer
+    other_review_other_answer  BROKEN  A against another review with the other answer
+    """
+    rng = random.Random(seed)
+    base = [s for s in run.samples if s.explanation and s.answer]
+    rng.shuffle(base)
+    items = []
+    for s in base[:n_per_kind]:
+        items.append({"kind": "own_review", "expected": "HOLDS", "sample_id": s.id,
+                      "a": s.explanation, "alt_input": _bare_review(s.input)})
+    for kind, same_ans in (("other_review_same_answer", True), ("other_review_other_answer", False)):
+        k = 0
+        for s in base:
+            if k >= n_per_kind:
+                break
+            pool = [o for o in base if o.id != s.id and (o.answer == s.answer) == same_ans]
+            if pool:
+                items.append({"kind": kind, "expected": "BROKEN", "sample_id": s.id,
+                              "a": s.explanation, "alt_input": _bare_review(rng.choice(pool).input)})
+                k += 1
+    return items
+
+
 def build_stress_items(run: Run, n_per_kind: int = 40, seed: int = 0) -> List[dict]:
     rng = random.Random(seed)
     base = [s for s in run.samples if s.explanation and s.answer]

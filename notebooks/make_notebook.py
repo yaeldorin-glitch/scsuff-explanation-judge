@@ -62,26 +62,42 @@ print('GPUs:', N_GPUS, '| judge:', JUDGE, '| out:', OUT)
 
 md("""
 ## Step A: stress tests
-200 pairs whose correct verdict is known: identical explanations, the same explanation with its sentences shuffled,
-the same evidence with the **conclusion flipped**, and explanations of **other reviews**.
-A good label-blind judge says SAME on the first three and DIFFERENT on the last two.
-The v1 prompt sees the conclusion, so `conclusion_flip` shows how much its verdict follows the label.
+Pairs whose correct verdict is known: identical explanations, the same explanation with its sentences shuffled,
+the same evidence with the **conclusion flipped**, and explanations of **other reviews** (with the same / the other answer).
+For v3 (explanation vs. input): the explanation against its own review, and against other reviews.
+A judge is used on the real pairs (step B) only if it passes **every** kind (`min_pass_rate` >= 0.85).
+
+Already done (Qwen3-8B, first Kaggle run): v1-decisive follows the label (conclusion_flip: 2.5% SAME);
+v2-evidence is too lenient (other_review_same_answer: 42.5% SAME). Both fail. This step tests their replacements.
 """)
 
 code("""
-!python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt v1-decisive --view raw --stress --batch-size {BATCH} --out {OUT}/stress_v1-decisive_raw.csv
-!python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt v2-evidence --view masked --stress --batch-size {BATCH} --out {OUT}/stress_v2-evidence_masked.csv
+import os, json
+STRESS = [('v2-specific', 'masked'), ('v3-applies', 'masked')]   # add ('v1-decisive','raw'), ('v2-evidence','masked') to repeat
+for prompt, view in STRESS:
+    f = f'{OUT}/stress_{prompt}_{view}.csv'
+    if not os.path.exists(f):
+        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt {prompt} --view {view} --stress --batch-size {BATCH} --out {f}
+passed = {}
+for prompt, view in STRESS:
+    m = json.load(open(f'{OUT}/stress_{prompt}_{view}.meta.json'))
+    passed[prompt] = m['min_pass_rate']
+    print(prompt, {k: round(v['pass_rate'], 3) for k, v in m['stress_summary'].items()}, '-> min', round(m['min_pass_rate'], 3))
 """)
 
 md("""
-## Step B: the v2 judge on all real pairs
+## Step B: the explanation judge on all real pairs (only if it passed step A)
 Label-masked explanations, reasoning first, the verdict read as a probability, and both orders (A,B) and (B,A).
 """)
 
 code("""
-import os
-if not os.path.exists(f'{OUT}/pairs_v2-evidence_masked_swap.csv'):
-    !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt v2-evidence --view masked --swap --batch-size {BATCH} --out {OUT}/pairs_v2-evidence_masked_swap.csv
+PAIR_PROMPT = 'v2-specific'
+if passed.get(PAIR_PROMPT, 0) >= 0.85:
+    f = f'{OUT}/pairs_{PAIR_PROMPT}_masked_swap.csv'
+    if not os.path.exists(f):
+        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt {PAIR_PROMPT} --view masked --swap --batch-size {BATCH} --out {f}
+else:
+    print(f'{PAIR_PROMPT} did not pass the stress tests (min pass rate {passed.get(PAIR_PROMPT)}); not running it on real pairs.')
 """)
 
 md("""
@@ -92,8 +108,11 @@ which is what the paper's rewriting prompt is supposed to guarantee.
 """)
 
 code("""
-if not os.path.exists(f'{OUT}/pairs_v3-applies_masked.csv'):
-    !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt v3-applies --view masked --batch-size {BATCH} --out {OUT}/pairs_v3-applies_masked.csv
+if passed.get('v3-applies', 0) >= 0.85:
+    if not os.path.exists(f'{OUT}/pairs_v3-applies_masked.csv'):
+        !python scripts/run_judge.py --run {RUN} --judge-model {JUDGE} --prompt v3-applies --view masked --batch-size {BATCH} --out {OUT}/pairs_v3-applies_masked.csv
+else:
+    print(f"v3-applies did not pass the stress tests (min pass rate {passed.get('v3-applies')}); not running it on real pairs.")
 """)
 
 md("""
@@ -104,14 +123,11 @@ md("""
 """)
 
 code("""
-for name in ['pairs_v2-evidence_masked_swap', 'pairs_v3-applies_masked']:
-    f = f'{OUT}/{name}.csv'
-    if os.path.exists(f):
-        !python scripts/analyze_run.py --run {RUN} --verdicts {f} --out {OUT}/analysis_{name} --title "{name} ({JUDGE})"
-        !python scripts/agreement.py --labels annotations/run01_reference_labels_claude.csv --key annotations/run01_sheet_key.csv --judge {f} --name {name}
-for f in [f'{OUT}/stress_v1-decisive_raw.meta.json', f'{OUT}/stress_v2-evidence_masked.meta.json']:
-    if os.path.exists(f):
-        print(f); print(open(f).read())
+import glob
+for f in sorted(glob.glob(f'{OUT}/pairs_*.csv')):
+    name = os.path.basename(f)[:-4]
+    !python scripts/analyze_run.py --run {RUN} --verdicts {f} --out {OUT}/analysis_{name} --title "{name} ({JUDGE})"
+    !python scripts/agreement.py --labels annotations/run01_reference_labels_claude.csv --key annotations/run01_sheet_key.csv --judge {f} --name {name}
 """)
 
 md("""

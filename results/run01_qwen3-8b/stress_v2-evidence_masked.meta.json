@@ -1,0 +1,48 @@
+{
+  "judge_model": "Qwen/Qwen3-8B",
+  "prompt": "v2-evidence",
+  "view": "masked",
+  "swap": false,
+  "stress": true,
+  "n_items": 200,
+  "minutes_on_kaggle_2xT4": 10.5,
+  "stress_summary": {
+    "identity": {
+      "n": 40,
+      "p_same_mean": 1.0,
+      "fraction_SAME": 1.0,
+      "expected": "SAME",
+      "pass_rate": 1.0
+    },
+    "shuffled": {
+      "n": 40,
+      "p_same_mean": 1.0,
+      "fraction_SAME": 1.0,
+      "expected": "SAME",
+      "pass_rate": 1.0
+    },
+    "conclusion_flip": {
+      "n": 40,
+      "p_same_mean": 1.0,
+      "fraction_SAME": 1.0,
+      "expected": "SAME",
+      "pass_rate": 1.0
+    },
+    "other_review_same_answer": {
+      "n": 40,
+      "p_same_mean": 0.429158,
+      "fraction_SAME": 0.425,
+      "expected": "DIFFERENT",
+      "pass_rate": 0.575
+    },
+    "other_review_other_answer": {
+      "n": 40,
+      "p_same_mean": 0.01203625,
+      "fraction_SAME": 0.0,
+      "expected": "DIFFERENT",
+      "pass_rate": 1.0
+    }
+  },
+  "min_pass_rate": 0.575,
+  "source": "Kaggle run of notebooks/kaggle_scsuff_judge.ipynb step A (log pasted by the author); per-item CSV not included"
+}

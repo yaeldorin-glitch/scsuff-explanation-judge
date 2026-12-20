@@ -89,6 +89,29 @@ So, on this run, requiring the model to explain the rewrite the same way removes
 answer flips. Most flips happen while the model cites the same evidence, which is the paper's
 insufficiency claim. This rests on the reference labels; the GPU steps below test it at full scale.
 
+**8. Stress tests on Kaggle (Qwen3-8B judge, 40 pairs per kind): both judges so far fail one test.**
+
+| pair kind (expected) | v1-decisive, raw | v2-evidence, masked |
+|---|---|---|
+| identical (SAME) | 100% | 100% |
+| sentences shuffled (SAME) | 97.5% | 100% |
+| same evidence, **conclusion flipped** (SAME) | **2.5%** | 100%* |
+| other review, same answer (DIFFERENT) | 90% | **57.5%** |
+| other review, other answer (DIFFERENT) | 100% | 100% |
+
+\* trivial: after masking, the flipped explanation is identical to the original.
+
+* v1 follows the verdict. With the evidence unchanged, flipping the conclusion turns its verdict into
+  DIFFERENT 97.5% of the time. This confirms finding 3 directly.
+* v2 is too lenient. It calls explanations of two *different* reviews with the same answer SAME 42.5% of
+  the time, because its definition ("the same aspects: acting, plot…") matches generic aspects shared by
+  many reviews. On real pairs it would accept rewrites that changed the specific evidence.
+* Consequence for finding 4 and 7: the reference labels used the same definition. They were made by
+  reading the specific points, but they may share some of this leniency. Human labels are needed.
+* Replacements, tested in notebook step A before any use on real pairs (gate: every kind ≥ 85%):
+  `v2-specific`, which requires the same *specific* points, and `v3-applies`, which checks the explanation
+  against the rewritten input itself, with stress pairs built from inputs.
+
 ![summary](results/figures/run01_summary.png)
 
 **In one line:** in run 01, the paper's conclusion survives the explanation-matching check. The apparent rise in the filtered
@@ -109,7 +132,7 @@ sufficiency on the rewrites next to the paper's number. The full argument, with 
 | problem in v1 | v2 |
 |---|---|
 | verdict visible, so the judge follows the label | `masking.mask_conclusion`: polarity words in verdict sentences become `[MASK]`; evidence keeps its polarity (0/491 explicit labels left) |
-| "weighing flips" counts as DIFFERENT, so answer flip ≈ DIFFERENT | `v2-evidence` prompt: SAME = same aspects of the review, each with the same polarity. How they are weighed does not count |
+| "weighing flips" counts as DIFFERENT, so answer flip ≈ DIFFERENT | `v2-specific` prompt: SAME = the same *specific* points of the review, each with the same polarity; generic aspects are not enough, and weighing does not count. (`v2-evidence`, the first version, matched generic aspects and failed the stress test.) |
 | greedy `SAME`/`DIFFERENT` string only | `p(SAME)` read from the next-token distribution after `VERDICT:`, for thresholds, ROC and calibration |
 | order effects unknown | `--swap` judges (A,B) and (B,A), averages them and reports the order-flip rate |
 | no way to know whether the judge works | `stress.py`: identity, shuffled, **conclusion-flip**, other-review pairs with known answers; plus `agreement.py` against reference/human labels |

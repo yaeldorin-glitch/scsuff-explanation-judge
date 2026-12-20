@@ -83,6 +83,19 @@ def test_stress_items(run):
     assert all(i["a"] == i["b"] for i in items if i["kind"] == "identity")
 
 
+def test_input_stress_items(run):
+    from scsjudge.stress import build_input_stress_items
+    items = build_input_stress_items(run, n_per_kind=5)
+    assert {i["kind"] for i in items} == {"own_review", "other_review_same_answer", "other_review_other_answer"}
+    assert all(not i["alt_input"].startswith("Passage:") and "\nQuestion:" not in i["alt_input"] for i in items)
+
+
+def test_prompts_format():
+    from scsjudge.judge_prompts import PROMPTS
+    for p in PROMPTS.values():
+        p.template.format(a="A", b="B", alt_input="X")  # no stray braces
+
+
 def test_selection_null_all_selected_equals_paper(run):
     r = selection_null(run, lambda s, a: True, n_iter=3)
     assert r["selected_mean"] == pytest.approx(r["paper_mean_on_these_samples"])

@@ -1,0 +1,168 @@
+{
+  "n_samples_scored": 100,
+  "n_pairs": 391,
+  "delta_per_token_alt": {
+    "median": -0.5183430555555555,
+    "q25": -0.9063554112554111,
+    "q75": -0.16191980654761895,
+    "fraction_alt_more_likely_than_orig": 0.030690537084398978
+  },
+  "delta_per_token_other_review_control": {
+    "median": -1.3488312273030458,
+    "q25": -1.5717505345324962,
+    "q75": -1.1350611470388017
+  },
+  "auc_alt_vs_other_review": 0.9034782608695652,
+  "auc_delta_predicts_answer_kept": 0.5336858006042297,
+  "spearman_delta_vs_F_orig_answer": {
+    "rho": 0.006378945775097623,
+    "p": 0.8999433378684375
+  },
+  "spearman_delta_vs_F_orig_answer_within_kept": {
+    "rho": -0.03623004069734548,
+    "p": 0.5112645461612606
+  },
+  "auc_delta_predicts_judge_SAME": 0.4703425229741019,
+  "n_labelled_pairs": 63,
+  "auc_delta_predicts_reference_SAME": 0.46647230320699706,
+  "weighted_scsuff_by_beta": {
+    "0.0": {
+      "scsuff": 0.6776426476096163,
+      "mean_ESS": 3.9494949494949494
+    },
+    "0.05": {
+      "scsuff": 0.6897136676360062,
+      "mean_ESS": 2.9342845016174874
+    },
+    "0.1": {
+      "scsuff": 0.719615880555417,
+      "mean_ESS": 2.38284343380599
+    },
+    "0.25": {
+      "scsuff": 0.7594908670061045,
+      "mean_ESS": 1.8798783112577795
+    },
+    "0.5": {
+      "scsuff": 0.7688085915036825,
+      "mean_ESS": 1.6599908802378687
+    },
+    "1.0": {
+      "scsuff": 0.7786873126713609,
+      "mean_ESS": 1.500281635880633
+    }
+  },
+  "hard_filter": {
+    "delta_mean>=-0.0": {
+      "random_null": {
+        "n_samples": 5,
+        "paper_mean_on_these_samples": 0.36056972603383525,
+        "selected_mean": 0.6018592036635566,
+        "null_mean": 0.5101169379021125,
+        "null_95": [
+          0.2989628860287309,
+          0.7389725870179562
+        ],
+        "gain_over_paper": 0.24128947762972136,
+        "gain_over_null": 0.09174226576144406,
+        "p_value_one_sided": 0.1409295352323838
+      },
+      "answer_matched_null": {
+        "n_samples": 5,
+        "paper_mean_on_these_samples": 0.36056972603383525,
+        "selected_mean": 0.6018592036635566,
+        "null_mean": 0.5986177136452902,
+        "null_95": [
+          0.4380343335499453,
+          0.739477495738553
+        ],
+        "gain_over_paper": 0.24128947762972136,
+        "gain_over_null": 0.0032414900182664574,
+        "p_value_one_sided": 0.48425787106446777
+      }
+    },
+    "delta_mean>=-0.1": {
+      "random_null": {
+        "n_samples": 30,
+        "paper_mean_on_these_samples": 0.6663391542758362,
+        "selected_mean": 0.7973719916897497,
+        "null_mean": 0.713901036308371,
+        "null_95": [
+          0.6435173488775525,
+          0.7814428838332564
+        ],
+        "gain_over_paper": 0.13103283741391347,
+        "gain_over_null": 0.08347095538137872,
+        "p_value_one_sided": 0.0069965017491254375
+      },
+      "answer_matched_null": {
+        "n_samples": 30,
+        "paper_mean_on_these_samples": 0.6663391542758362,
+        "selected_mean": 0.7973719916897497,
+        "null_mean": 0.8072693268747618,
+        "null_95": [
+          0.7696609597762788,
+          0.8345464025828623
+        ],
+        "gain_over_paper": 0.13103283741391347,
+        "gain_over_null": -0.009897335185012124,
+        "p_value_one_sided": 0.7526236881559221
+      }
+    },
+    "delta_mean>=-0.2": {
+      "random_null": {
+        "n_samples": 46,
+        "paper_mean_on_these_samples": 0.6717032425925883,
+        "selected_mean": 0.7383631345570434,
+        "null_mean": 0.7138716132259818,
+        "null_95": [
+          0.6574937864191845,
+          0.7697340506688355
+        ],
+        "gain_over_paper": 0.0666598919644551,
+        "gain_over_null": 0.024491521331061583,
+        "p_value_one_sided": 0.19090454772613694
+      },
+      "answer_matched_null": {
+        "n_samples": 46,
+        "paper_mean_on_these_samples": 0.6717032425925883,
+        "selected_mean": 0.7383631345570434,
+        "null_mean": 0.7433543334013273,
+        "null_95": [
+          0.7159239919809038,
+          0.7635042701002371
+        ],
+        "gain_over_paper": 0.0666598919644551,
+        "gain_over_null": -0.004991198844283895,
+        "p_value_one_sided": 0.6926536731634183
+      }
+    },
+    "delta_mean>=-0.3": {
+      "random_null": {
+        "n_samples": 52,
+        "paper_mean_on_these_samples": 0.6720461609153154,
+        "selected_mean": 0.7312751240541749,
+        "null_mean": 0.7074847527084794,
+        "null_95": [
+          0.6598813711886875,
+          0.7553901124408032
+        ],
+        "gain_over_paper": 0.0592289631388595,
+        "gain_over_null": 0.023790371345695505,
+        "p_value_one_sided": 0.1724137931034483
+      },
+      "answer_matched_null": {
+        "n_samples": 52,
+        "paper_mean_on_these_samples": 0.6720461609153154,
+        "selected_mean": 0.7312751240541749,
+        "null_mean": 0.7241960056054711,
+        "null_95": [
+          0.7043487524492215,
+          0.7426861692127005
+        ],
+        "gain_over_paper": 0.0592289631388595,
+        "gain_over_null": 0.007079118448703792,
+        "p_value_one_sided": 0.28585707146426786
+      }
+    }
+  }
+}

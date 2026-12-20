@@ -1,0 +1,24 @@
+{
+  "num_samples": 100,
+  "num_alternatives_judged": 391,
+  "num_unparsed": 0,
+  "fraction_alternatives_SAME": 0.19437340153452684,
+  "answer_change_rate_among_SAME": 0.039473684210526314,
+  "answer_change_rate_among_DIFFERENT": 0.18095238095238095,
+  "samples_with_no_SAME_alternative": 51,
+  "paper_score_all_samples": 0.677642647609611,
+  "paper_score_saved_by_original_code": 0.6776426726437292,
+  "max_abs_diff_recomputed_vs_saved": 0.0003754331946141942,
+  "on_samples_with_>=1_SAME": {
+    "n": 49,
+    "paper_score_mean": 0.7660186027408835,
+    "filtered_score_mean": 0.9110858633238221,
+    "mean_difference_filtered_minus_paper": 0.14506726058293878,
+    "bootstrap_95ci_difference": [
+      0.058823524594623575,
+      0.24254172774915028
+    ]
+  },
+  "judge_model": "Qwen/Qwen3-8B",
+  "weighing_rule": "decisive"
+}

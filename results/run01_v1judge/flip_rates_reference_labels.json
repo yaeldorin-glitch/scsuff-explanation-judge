@@ -1,0 +1,55 @@
+﻿{
+  "strata_sizes": {
+    "DIFFERENT,kept=False": 57,
+    "DIFFERENT,kept=True": 258,
+    "SAME,kept=True": 73,
+    "SAME,kept=False": 3
+  },
+  "labelled_per_stratum": {
+    "DIFFERENT,kept=True": [
+      15,
+      20
+    ],
+    "SAME,kept=True": [
+      19,
+      20
+    ],
+    "SAME,kept=False": [
+      3,
+      3
+    ],
+    "DIFFERENT,kept=False": [
+      12,
+      20
+    ]
+  },
+  "overall_flip_rate": 0.1534526854219949,
+  "flip_rate_same_evidence": {
+    "estimate": 0.124,
+    "ci95": [
+      0.0835,
+      0.168
+    ]
+  },
+  "flip_rate_different_evidence": {
+    "estimate": 0.2507,
+    "ci95": [
+      0.1177,
+      0.5249
+    ]
+  },
+  "fraction_of_flips_with_same_evidence": {
+    "estimate": 0.62,
+    "ci95": [
+      0.43,
+      0.81
+    ]
+  },
+  "fraction_same_evidence_overall": {
+    "estimate": 0.7674,
+    "ci95": [
+      0.6311,
+      0.8903
+    ]
+  }
+}

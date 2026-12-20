@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scsjudge"
+version = "0.1.0"
+description = "Do SCSuff alternative inputs really receive the same explanation? An improved explanation-equivalence judge and analyses."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas", "scipy", "matplotlib"]
+
+[project.optional-dependencies]
+model = ["torch", "transformers>=4.51", "accelerate"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["scsjudge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

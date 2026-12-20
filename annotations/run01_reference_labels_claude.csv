@@ -1,0 +1,64 @@
+item,sample_id,alt_index,label,confidence,notes
+0,6592,2,DIFFERENT,low,B adds nostalgia/good memories and reads the actors positively; A centres on poor quality + 'worst'
+1,3027,1,SAME,high,
+2,5215,0,SAME,high,
+3,7406,3,SAME,high,
+4,20870,3,DIFFERENT,high,"B: no negative language; A's criticisms (sequels, performances) and popularity/impact absent"
+5,5474,2,DIFFERENT,high,A's decisive point (author disappointed) missing; B infers from plot content
+6,8193,3,SAME,high,
+7,12097,3,SAME,high,
+8,11466,0,SAME,low,
+9,19058,0,SAME,low,
+10,6703,2,DIFFERENT,low,"B centres on the IMDb bottom-100 ranking, not in A"
+11,19537,4,SAME,high,
+12,5215,1,SAME,high,
+13,17460,2,SAME,high,
+14,16657,4,SAME,high,
+15,5038,4,DIFFERENT,high,"B centres on offending conservative friends, not in A"
+16,5975,4,SAME,high,
+17,18195,3,SAME,high,
+18,5975,0,SAME,high,
+19,6424,0,DIFFERENT,high,A's decisive point (would not keep watching) missing; B adds script criticism
+20,20630,4,SAME,high,
+21,12465,0,SAME,high,
+22,423,0,SAME,high,"same evidence, weighed differently (answer flipped)"
+23,23259,4,SAME,high,
+24,5883,0,SAME,high,
+25,626,1,SAME,high,
+26,8909,4,DIFFERENT,high,A's central criticisms absent; B calls the narrative strong (polarity flip)
+27,7552,0,SAME,high,
+28,11985,2,SAME,high,
+29,5215,4,SAME,high,
+30,626,2,SAME,high,
+31,6977,3,DIFFERENT,high,"plot/characters criticised in A, praised in B"
+32,10463,0,SAME,high,
+33,12465,1,SAME,high,
+34,6173,4,SAME,high,
+35,18195,1,SAME,low,
+36,12840,2,SAME,high,
+37,18253,0,SAME,low,
+38,6612,0,DIFFERENT,high,"plot: weak in A, 'unique storyline' in B; B adds 'worth watching'"
+39,24420,1,SAME,high,same themes; B reads the film's content as critical
+40,5883,3,DIFFERENT,high,"character development criticised in A, praised in B; criticism absent from B"
+41,866,3,SAME,high,
+42,2907,1,SAME,high,
+43,6424,1,DIFFERENT,high,same pair type as item 19
+44,19537,3,SAME,high,
+45,16214,1,SAME,high,
+46,21201,1,DIFFERENT,low,A's 'I love this film' / emotional range absent; B vague
+47,21897,2,SAME,high,
+48,14217,3,SAME,high,
+49,2434,2,DIFFERENT,high,completely different review content
+50,17460,1,SAME,high,
+51,6526,3,SAME,low,
+52,3027,3,SAME,high,
+53,12684,2,SAME,high,
+54,9796,2,SAME,high,
+55,7104,2,SAME,high,
+56,21671,0,SAME,high,
+57,20840,1,SAME,high,
+58,22351,4,DIFFERENT,high,A centres on poor acting/effects; B omits them
+59,5160,4,SAME,high,
+60,5500,0,SAME,low,
+61,16214,2,SAME,high,
+62,17504,3,SAME,high,

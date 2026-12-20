@@ -1,0 +1,8 @@
+{
+  "dataset_stanfordnlp/imdb-alteration_None-model_Qwen/Qwen3-0.6B-num_alternative_5-num_samples_100-scs": {
+    "base_accuracy": 0.69,
+    "base_entropy": 0.0650216817855835,
+    "answer_remain": 0.446,
+    "average_scs_score": 0.6776426726437292
+  }
+}
